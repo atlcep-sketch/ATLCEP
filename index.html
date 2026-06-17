@@ -587,17 +587,19 @@ html,body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text)
         </div>
         <h3>ATL — Centro Escolar do Pontal</h3>
         <p style="font-size:12px;color:var(--text2);margin-top:4px">Aponte a câmara para instalar a app</p>
-        <div class="url-row"><span class="url-t" id="qr-url-display">https://atl-cep.netlify.app</span><button class="copy-btn" onclick="copyUrl()">Copiar</button></div>
+        <div class="url-row"><span class="url-t" id="qr-url-display">https://...</span><button class="copy-btn" onclick="copyUrl()">Copiar</button></div>
       </div>
       <div class="cfg-block" style="margin:0 0 12px">
         <h4>URL da aplicação</h4>
+        <p style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.5">Detetado automaticamente a partir do endereço onde a app está aberta. Só precisa de alterar se usar um domínio próprio.</p>
         <div class="field" style="margin-bottom:12px">
           <label>Endereço web</label>
-          <input type="url" id="qr-url-input" placeholder="https://atl-cep.netlify.app" oninput="updateQRUrl()">
+          <input type="url" id="qr-url-input" placeholder="https://o-seu-site.vercel.app" oninput="updateQRUrl()">
         </div>
         <div style="display:flex;flex-direction:column;gap:8px">
           <button class="btn" onclick="shareUrl()">📤 Partilhar link</button>
           <button class="btn teal" onclick="downloadQR()">⬇️ Guardar QR Code</button>
+          <button class="btn-back" onclick="resetQRUrl()">↺ Repor endereço automático</button>
         </div>
       </div>
       <div class="info-banner" style="margin:0 0 14px">
@@ -1937,7 +1939,17 @@ function dlFile(c,f,m) {
 }
 
 // ── QR ────────────────────────────────────────────────────
-let qrUrl = localStorage.getItem('atl_url') || 'https://atl-cep.netlify.app';
+// Usa o endereço atual do browser por defeito (funciona em qualquer plataforma:
+// Netlify, Vercel, etc.) — só usa um valor guardado se o admin o tiver definido manualmente.
+function detectCurrentUrl() {
+  try {
+    const origin = window.location.origin;
+    if (origin && origin.startsWith('http')) return origin + '/';
+  } catch(e) {}
+  return 'https://atl-cep.netlify.app';
+}
+
+let qrUrl = localStorage.getItem('atl_url') || detectCurrentUrl();
 let qrInstance = null;
 
 function renderQR() {
@@ -1971,6 +1983,15 @@ function updateQRUrl() {
   renderQR();
 }
 
+function resetQRUrl() {
+  localStorage.removeItem('atl_url');
+  qrUrl = detectCurrentUrl();
+  document.getElementById('qr-url-input').value = qrUrl;
+  document.getElementById('qr-url-display').textContent = qrUrl;
+  renderQR();
+  showToast('✓ Endereço detetado automaticamente');
+}
+
 function downloadQR() {
   const canvas = document.querySelector('#qr-canvas canvas');
   if (!canvas) { showToast('❌ QR Code ainda não gerado'); return; }
@@ -1982,12 +2003,12 @@ function downloadQR() {
 }
 
 function copyUrl() {
-  const url = qrUrl || 'https://atl-cep.netlify.app';
+  const url = qrUrl || detectCurrentUrl();
   navigator.clipboard?.writeText(url).then(() => showToast('✓ Link copiado'));
 }
 
 function shareUrl() {
-  const url = qrUrl || 'https://atl-cep.netlify.app';
+  const url = qrUrl || detectCurrentUrl();
   if (navigator.share) navigator.share({title:'ATL Centro Escolar do Pontal', text:'Inscrições ATL 2026/2027 — instale a app!', url});
   else copyUrl();
 }
